@@ -159,7 +159,7 @@ a.btn{text-decoration:none;margin-top:8px}
   <div id="rN"></div>
   <a class="btn sec" id="rRej" target="_blank" rel="noopener">↩️ ตีกลับให้ AR แก้</a>
   <button class="btn sec" id="rAgain" style="margin-top:8px">ถ่ายใหม่</button>
-  <p class="hint" style="margin-top:12px">ถ่ายรูปไม่ได้? <a id="rForm" target="_blank" rel="noopener">กรอกในฟอร์มรับเช็คแทน</a></p>
+  <p class="hint" style="margin-top:12px">ถ่ายรูปไม่ได้? <a id="rForm" data-form="receive" target="_blank" rel="noopener">กรอกในฟอร์มรับเช็คแทน</a></p>
 </div>
 
 <div class="card" id="dep" style="display:none">
@@ -177,7 +177,7 @@ a.btn{text-decoration:none;margin-top:8px}
   <button class="btn" id="dSend" style="margin-top:14px">🏦 ส่งนำฝาก</button>
   <div id="dN"></div>
   <button class="btn sec" id="dAgain" style="margin-top:8px">ถ่ายใบ Pay-in ใหม่</button>
-  <p class="hint" style="margin-top:12px">ถ่ายรูปไม่ได้? <a id="dForm" target="_blank" rel="noopener">กรอกในฟอร์มนำฝากแทน</a></p>
+  <p class="hint" style="margin-top:12px">ถ่ายรูปไม่ได้? <a id="dForm" data-form="deposit" target="_blank" rel="noopener">กรอกในฟอร์มนำฝากแทน</a></p>
 </div>
 
 <div class="card" id="dbat" style="display:none">
@@ -189,7 +189,7 @@ a.btn{text-decoration:none;margin-top:8px}
   <div id="dbList"></div>
   <button class="btn" id="dbSend" style="margin-top:12px" disabled>🏦 ส่งนำฝาก</button>
   <div id="dbN"></div>
-  <p class="hint" style="margin-top:12px">ถ่ายรูปไม่ได้? <a id="dbForm" target="_blank" rel="noopener">กรอกในฟอร์มนำฝากแทน</a></p>
+  <p class="hint" style="margin-top:12px">ถ่ายรูปไม่ได้? <a id="dbForm" data-form="deposit" target="_blank" rel="noopener">กรอกในฟอร์มนำฝากแทน</a></p>
 </div>
 
 <div id="board" style="display:none">
@@ -215,12 +215,9 @@ a.btn{text-decoration:none;margin-top:8px}
 <script>
 let ENV = 'dev';   // tools/build.py ตั้งเป็น 'dev' ในหน้า beta-*.html → ทุกอย่างไป Base Dev
 const ENV_EDITS = true;   // ทางแก้สิ่งที่ส่งไปแล้ว (ตัวกลางเปิดเฉพาะที่ EDITS=1 · Prod เปิดตอน Deploy ตาม docs/deploy_round1.md)
-const SH = 'https://ujpzitc70et6.jp.larksuite.com/share/base/';
-const SHARES = {
-  prod: {send: 'shrjp6g61h7CZF2e2UDsTKzDwAg', receive: 'shrjpwYxMAQCI7Xe1gMFYhScXYc', deposit: 'shrjpmiIoJTxsTFi0x6cHfQHwVe', reject: 'shrjp4QheY69rQIuGrJh1KxmAHf', ret: 'shrjpIuSiIbJ3R5pdIci5IDmyge'},
-  dev:  {send: 'shrjpZZMZXUFvCnto00dzEaYASf', receive: 'shrjp0FxnRSI88kc7GhqGYcCzFb', deposit: 'shrjpGcfC5DLxXtEWAJInvSNlpb', reject: 'shrjpx5PBc3f5hi1C5wnIyP56cd', ret: 'shrjp6CMtyZIBHRh43W3jQG5Ekg'}};
-const FORMS = Object.fromEntries(Object.entries(SHARES[ENV]).map(([k, v]) => [k, SH + v]));
-const FORM = FORMS.send;
+// ลิงก์ฟอร์ม Lark (ทางสำรอง) ไม่อยู่ในหน้าเว็บแล้ว · ตัวกลางให้หลังล็อกอิน (/forms) · จำไว้ในเครื่องนี้
+let FORMS = {}; try { FORMS = JSON.parse(localStorage.getItem('cs_forms_' + ENV)) || {}; } catch(e){}
+const fl = (k, q) => FORMS[k] ? FORMS[k] + (q ? '?' + q : '') : '#';
 // ชื่อคำถามในฟอร์ม (ทดสอบแล้ว: prefill ด้วยชื่อคำถามใช้ได้)
 const Q = {no:"เลขที่เช็ค", amt:"จำนวนเงิน (บาท)", bank:"ธนาคาร", payer:"ผู้สั่งจ่าย", other:"ระบุชื่อผู้สั่งจ่าย"};
 const OTHER = "อื่น ๆ (ระบุ)";
@@ -650,7 +647,8 @@ $('go').addEventListener('click', () => {
   if ($('payer').value) q.set('prefill_'+Q.payer, $('payer').value);
   if ($('dt').value) q.set('prefill_'+Q.date, $('dt').value.replace(/-/g, DATE_SEP));
   if ($('payer').value === OTHER && $('other').value.trim()) q.set('prefill_'+Q.other, $('other').value.trim());
-  location.href = FORM + '?' + q.toString().replace(/\+/g,'%20');
+  if (!FORMS.send) return toLoginPage();
+  location.href = fl('send', q.toString().replace(/\+/g,'%20'));
 });
 $('payer').addEventListener('change', () => { const on = $('payer').value === OTHER; $('otherBox').hidden = !on; if (on) $('other').focus(); });
 $('again').addEventListener('click', () => { $('cam').value=''; $('cam').click(); });
@@ -662,10 +660,24 @@ let WORKER = "https://cheque-scan.ar-cheque.workers.dev";   // ใส่ URL ข
 const BANK_OTHER = "ธนาคารอื่น ๆ (Other)";
 // ทุกการเรียกตัวกลางบอกว่าเป็น Prod หรือ Dev
 const wf = (u, o = {}) => fetch(u, {...o, headers: {...(o.headers || {}), 'X-Env': ENV}});
-$('dForm').href = FORMS.deposit;
 if (ENV === 'dev') document.querySelector('main').insertAdjacentHTML('afterbegin', '<div class="warn" style="background:#ede9fe;border-color:#8b5cf6;color:#4c1d95">🧪 <b>DEV</b> · ข้อมูลเข้า Base Dev และกลุ่ม 🧪 CC Dev · ไม่ใช่งานจริง</div>');
 const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} };
 const load = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+// ลิงก์ฟอร์มสำรอง: ตั้ง href ของทุกลิงก์ที่มี data-form · ยังไม่มีลิงก์ (ยังไม่ล็อกอิน) → ซ่อนบรรทัด "ถ่ายรูปไม่ได้?"
+function applyForms(){
+  document.querySelectorAll('a[data-form]').forEach(a => { a.href = fl(a.dataset.form, a.dataset.q || ''); });
+  ['go', 'rForm', 'dForm', 'dbForm'].forEach(id => { const a = $(id), k = a && (a.dataset.form || 'send'); if (a) a.closest('p').hidden = !FORMS[k]; });
+}
+async function loadForms(){
+  const sess = load('cs_session'); if (!sess || !WORKER) return applyForms();
+  try {
+    const r = await wf(WORKER + '/forms', {method: 'POST', headers: {'Authorization': 'Bearer ' + sess, 'Content-Type': 'application/json'}, body: '{}'});
+    const ns = r.headers.get('X-Session'); if (ns) store('cs_session', ns);
+    const d = await r.json();
+    if (d.ok && d.forms){ FORMS = d.forms; store('cs_forms_' + ENV, JSON.stringify(FORMS)); }
+  } catch(e){}
+  applyForms();
+}
 function collect(){
   const f = {no: $('no').value.replace(/\D/g,''), amt: +$('amt').value.replace(/[^\d.]/g,''), bank: $('bank').value,
     bankOther: $('bankOther').value.trim(), payer: $('payer').value, payerOther: $('other').value.trim(),
@@ -745,7 +757,6 @@ if (WORKER){
   $('who').innerHTML = 'เปิดฟอร์ม <b>ส่งเช็ค</b> ที่กรอกไว้ให้ · แนบรูปเช็คในฟอร์ม แล้วกดส่ง';
 }
 // ── ② รับเช็ค: เทียบรูปเช็คที่การเงินถ่ายกับข้อมูลที่ AR ส่งมา ─────────────────────
-const REJECT_FORM = FORMS.reject;
 let LIST = null, READ = null, listReady = Promise.resolve(), PIN = null;   // PIN = เช็คที่เปิดมาจากแจ้งเตือน
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const bkkDate = ms => ms ? new Date(+ms + 7*3600e3).toISOString().slice(0,10) : '';
@@ -824,7 +835,7 @@ function renderCmp(){
   const needOk = bad.length > 0 || na.length === rows.length;
   $('rOkBox').hidden = !needOk; $('rSend').disabled = needOk;
   const q = new URLSearchParams({'prefill_เลขที่เช็คที่จะตีกลับ': it.ref || it.no, 'prefill_เหตุผล': 'ข้อมูลไม่ตรงกับเช็คจริง'});
-  $('rRej').href = REJECT_FORM + '?' + q.toString().replace(/\+/g, '%20'); $('rRej').style.display = 'block';
+  $('rRej').dataset.form = 'reject'; $('rRej').dataset.q = q.toString().replace(/\+/g, '%20'); $('rRej').href = fl('reject', $('rRej').dataset.q); $('rRej').style.display = 'block';
   $('rRej').className = bad.length ? 'btn' : 'btn sec';
 }
 async function receiveSend(){
@@ -912,7 +923,7 @@ function bRender(){
         : '<span class="r-bad">❌ ไม่ตรงกับที่ AR ส่ง: ' + it.bad.join(', ') + '</span>';
       extra = it.fixOn ? bFixForm(it) + `<a href="#" data-fixoff="${it.k}" style="font-size:14px">ยกเลิกการแก้</a>` :
         `<button class="btn sec" data-fix="${it.k}" style="margin:6px 0 2px;padding:8px;font-size:15px">✏️ แก้ตามเช็คจริง</button>` + `<label style="font-weight:400;font-size:14px;margin:4px 0 0"><input type="checkbox" data-ok="${it.k}" ${it.ok ? 'checked' : ''} style="width:auto;margin-right:6px">ดูเช็คตัวจริงแล้ว ข้อมูล AR ถูก (ระบบอ่านผิด)</label>` +
-        `<a href="${REJECT_FORM}?${q.toString().replace(/\+/g, '%20')}" target="_blank" rel="noopener" style="font-size:14px">↩️ ตีกลับให้ AR แก้</a>`;
+        `<a data-form="reject" data-q="${q.toString().replace(/\+/g, '%20')}" href="${fl('reject', q.toString().replace(/\+/g, '%20'))}" target="_blank" rel="noopener" style="font-size:14px">↩️ ตีกลับให้ AR แก้</a>`;
     }
     else if (it.na === 4) { st = '<span class="r-bad">⚠️ อ่านรูปไม่ได้</span> · ถ่ายใหม่ หรือดูด้วยตาแล้วติ๊กยืนยัน';
       extra = `<label style="font-weight:400;font-size:14px;margin:4px 0 0"><input type="checkbox" data-ok="${it.k}" ${it.ok ? 'checked' : ''} style="width:auto;margin-right:6px">ดูเช็คตัวจริงแล้ว ตรงกับรายการนี้</label>`; }
@@ -1081,7 +1092,7 @@ async function initReceive(){
     if (PIN) $('bat').insertAdjacentHTML('afterbegin', $('target').innerHTML.replace('กำลังรับเช็คเลขที่', 'เปิดมาจากแจ้งเตือน: เช็คเลขที่') + '<p class="hint">ถ่ายเช็คใบนี้ หรือถ่ายหลายใบพร้อมกันก็ได้ ระบบจับคู่ให้เอง</p>');
     bRender();
     const fq = new URLSearchParams(PIN ? {'prefill_เลขที่เช็ค': PIN.no} : {});
-    $('rForm').href = FORMS.receive + (PIN ? '?' + fq.toString().replace(/\+/g, '%20') : '');
+    $('rForm').dataset.q = PIN ? fq.toString().replace(/\+/g, '%20') : ''; applyForms();
   } catch(e){ $('st').textContent = '❌ ดึงรายการไม่สำเร็จ: ' + e.message + ' · รีเฟรชหน้า'; }
 }
 $('rPick').addEventListener('change', renderCmp);
@@ -1438,7 +1449,7 @@ async function initDeposit(){
     $('st').textContent = 'รอนำฝาก ' + LIST.length + ' ใบ' + (load('cs_name') ? ' · ' + load('cs_name') : '');
     if (!PAYIN){ FOUND = {}; FOUND_ALL = {}; $('dep').style.display = 'block'; $('dBanner').innerHTML = ''; renderDepList(); $('dTotal').value = ''; $('dDate').value = todayISO(); }
     // ทุกครั้งใช้แบบถ่ายรวด (ใบเดียวก็ได้) · ตัวอ่านใบ Pay-in ตัวเดิมทำงานเบื้องหลัง
-    $('loginBox').style.display = 'none'; document.body.classList.add('batch'); $('dbat').style.display = 'block'; $('dbForm').href = FORMS.deposit; dRender();
+    $('loginBox').style.display = 'none'; document.body.classList.add('batch'); $('dbat').style.display = 'block'; applyForms(); dRender();
   } catch(e){ $('st').textContent = '❌ ดึงรายการไม่สำเร็จ: ' + e.message + ' · รีเฟรชหน้า'; }
 }
 // เลือกได้ใบเดียว (1 ใบ Pay-in = เช็ค 1 ใบ)
@@ -1449,7 +1460,6 @@ $('dAgain').addEventListener('click', () => { $('cam').value=''; $('cam').click(
 if (MODE === 'deposit') initDeposit();
 
 // ── ④ ยืนยันเงินเข้า (Treasury): ดูรูปเช็ค + ใบ Pay-in + ข้อมูลที่จับคู่กัน เทียบกับรายการธนาคาร แล้วยืนยัน ──────────
-const RETURN_FORM = FORMS.ret;
 const imgCache = {};
 async function loadImg(el, f){
   if (!f){ el.outerHTML = '<div class="no">ไม่มีรูป</div>'; return; }
@@ -1491,7 +1501,7 @@ function cfmCard(x){
     <label>อ้างอิง Statement (ไม่บังคับ)</label><input class="cStmt" autocomplete="off" placeholder="เช่น เลขรายการในระบบธนาคาร">
     <button class="btn cOk" style="margin-top:12px">✅ เงินเข้าแล้ว</button>
     <div class="cN"></div>
-    <a class="btn sec" target="_blank" rel="noopener" href="${RETURN_FORM}?${q.toString().replace(/\+/g, '%20')}">🔴 เช็คคืน / เงินไม่เข้า</a>
+    <a class="btn sec" target="_blank" rel="noopener" data-form="ret" data-q="${q.toString().replace(/\+/g, '%20')}" href="${fl('ret', q.toString().replace(/\+/g, '%20'))}">🔴 เช็คคืน / เงินไม่เข้า</a>
     <p class="hint">กด 🔴 เฉพาะเมื่อธนาคารคืนเช็คหรือเงินไม่เข้าจริง · ถ้าแค่ข้อมูลผิด ใช้ "✏️ แก้" ด้านบน (เลขที่เช็คผิด ใช้ฟอร์มขอแก้ไข)</p>
   </div>`;
 }
@@ -1608,6 +1618,7 @@ $('kQ').addEventListener('input', kRender);
 if (MODE === 'board') initBoard();
 
 $('next').addEventListener('click', () => { $('doneEdit').hidden = true; $('done').style.display = 'none'; $('cam').value=''; $('pv').style.display='none'; $('st').textContent=''; window.scrollTo(0,0); $('cam').click(); });
+loadForms();   // ลิงก์ฟอร์มสำรอง (หลังล็อกอิน)
 </script>
 </body>
 </html>
